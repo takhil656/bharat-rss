@@ -1,0 +1,59 @@
+name: Sync PIB and publish Bharat RSS
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['bharat.py', 'config.json', 'data/publishers.json', 'web/**', '.github/workflows/sync.yml', 'requirements.txt', 'tests/**']
+concurrency:
+  group: bharat-rss
+  cancel-in-progress: false
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
+      - name: Refresh shared cache and RSS files
+        env:
+          PAUSE: ${{ vars.PAUSE_PIB }}
+        run: |
+          flags=()
+          if [ "$PAUSE" = "true" ]; then flags+=(--paused); fi
+          python bharat.py --base-url "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/" "${flags[@]}"
+          cp -r dist/feeds dist/subscriptions.opml .
+          git config user.name "bharat-rss[bot]"
+          git config user.email "bharat-rss[bot]@users.noreply.github.com"
+          git add data/state.json feeds subscriptions.opml
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh national PIB feeds"
+            git push origin HEAD:main
+          fi
+      - name: Check Pages availability
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(gh api repos/$GITHUB_REPOSITORY/pages --jq .build_type || true)" = workflow ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            python bharat.py --offline --base-url https://takhil656.github.io/bharat-rss/
+          else
+            echo "::warning::Enable Settings > Pages > GitHub Actions to publish the dashboard. Raw feeds remain available."
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.enabled == 'true'
+        with:
+          path: dist
+      - uses: actions/deploy-pages@v4
+        if: steps.pages.outputs.enabled == 'true'
