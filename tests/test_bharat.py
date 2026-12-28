@@ -30,6 +30,18 @@ class Tests(unittest.TestCase):
  def test_pause_preserves_cache(self):
   s={'articles':{'1':{'id':'1'}},'pause_until':(b.now()+dt.timedelta(hours=1)).isoformat()}
   b.sync(s,12);self.assertEqual(s['status'],'Paused');self.assertIn('1',s['articles'])
+ def test_backoff(self):
+  from unittest.mock import Mock
+  state={}
+  for expected in [2,4,8,16,24]:
+   client=b.Client(state)
+   client.opener.open=Mock(side_effect=b.err.HTTPError(b.BASE,403,'Denied',{},None))
+   with self.assertRaises(b.Pause):client.get(b.BASE)
+   self.assertAlmostEqual((dt.datetime.fromisoformat(state['pause_until'])-b.now()).total_seconds(),expected*3600,delta=3)
+  client=b.Client({})
+  client.opener.open=Mock(side_effect=b.err.HTTPError(b.BASE,429,'Wait',{'Retry-After':'100000'},None))
+  with self.assertRaises(b.Pause):client.get(b.BASE)
+  self.assertGreater((dt.datetime.fromisoformat(client.s['pause_until'])-b.now()).total_seconds(),99995)
  def test_safe_host(self):
   self.assertTrue(b.valid_url('https://www.pib.gov.in/PressReleasePage.aspx?PRID=1'));self.assertFalse(b.valid_url('https://pib.gov.in.evil.example/'));self.assertFalse(b.valid_url('javascript:alert(1)'))
 if __name__=='__main__':unittest.main()

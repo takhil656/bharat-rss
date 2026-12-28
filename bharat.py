@@ -142,7 +142,8 @@ class Client:
     return data
   except err.HTTPError as e:
    if e.code in (401,403,429):
-    secs=86400 if e.code in (401,403) else 7200
+    self.s['denials']=min(5,self.s.get('denials',0)+1)
+    secs=min(86400,7200*2**(self.s['denials']-1))
     raw=e.headers.get('Retry-After','')
     try: secs=max(secs,int(raw))
     except ValueError:
@@ -188,6 +189,7 @@ def sync(s,limit):
  s['last_attempt']=iso()
  if CFG['paused'] or (s.get('pause_until') and dt.datetime.fromisoformat(s['pause_until'])>now()):
   s['status']='Paused';return
+ s['pause_until']=None
  client=Client(s)
  try:
   client.check_robots()
@@ -211,7 +213,7 @@ def sync(s,limit):
     # Stop on upstream 5xx to limit traffic.
     if isinstance(e,err.HTTPError) and e.code>=500:raise
   s['backlog']=len(missing)-completed;s['last_success']=iso();s['status']='Synced' if not s['backlog'] else 'Catching up'
-  s['pause_until']=None
+  s['pause_until']=None;s['denials']=0
  except Pause as e:s['status']=str(e);s['pause_until']=s.get('pause_until') or (now()+dt.timedelta(hours=24)).isoformat()
  except Exception as e:s['status']='Source unavailable: '+str(e)[:160]
  articles=sorted(s['articles'].values(),key=lambda a:(a['published'],int(a['id'])),reverse=True)
