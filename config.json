@@ -1,0 +1,12 @@
+{
+  "paused": false,
+  "poll_minutes": 30,
+  "request_delay_seconds": 3,
+  "max_article_requests_per_run": 12,
+  "max_recent_days": 7,
+  "feed_items": 50,
+  "archive_items": 750,
+  "language": "en",
+  "source": "https://www.pib.gov.in/AllRelease.aspx?lang=1&reg=48",
+  "policy": "https://www.pib.gov.in/ContentPage.aspx?lang=1&menuid=597&reg=20"
+}

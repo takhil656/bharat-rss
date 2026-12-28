@@ -2,13 +2,11 @@
 
 Independent, noncommercial full-text RSS directory for national English Press Information Bureau releases. No AI summaries, no sign-in, no public visitor tracking. Original PIB attribution and direct links are included in each article. The initial catalog reflects PIB's own publisher selector (including historic entries that may publish nothing).
 
-## Deploy on GitHub (free public repository)
+## Subscribe
 
-1. Create an empty **public** GitHub repository named `bharat-rss`.
-2. Upload/push all source files including the hidden `.github/workflows/sync.yml` directory to the `main` branch (do not upload `dist/`).
-3. In Settings → Pages, set Source to **GitHub Actions**.
-4. In Settings → Actions → General, allow read/write repository permissions if your account requires it. If the account blocks scheduled automation, resolve that with GitHub rather than bypassing restrictions.
-5. In Actions, open **Sync PIB and publish Bharat RSS**, then Run workflow. Verify green build and deploy jobs. The dashboard and XML files appear at the Pages deployment URL.
+[All PIB releases](https://raw.githubusercontent.com/takhil656/bharat-rss/main/feeds/all.xml) | [OPML subscriptions](https://raw.githubusercontent.com/takhil656/bharat-rss/main/subscriptions.opml)
+
+Copy a raw XML link into your reader. The [feed directory](feeds/) includes every publisher. To enable the optional dashboard select Settings → Pages → GitHub Actions, then run the sync workflow. The repository feeds work independently of Pages. 
 
 The workflow polls once at minute 17 and 47 of each hour, subject to GitHub scheduling delays. A reader's own refresh interval adds delay. Each source listing is fetched once each run; each unseen recent release is fetched once, up to 12 article requests, at least 3 seconds apart. Initial backfill takes several runs. No parallel scraping or proxy rotation. Old articles are not re-fetched automatically. Up to 750 recent articles are retained; each RSS file exposes up to 50. A feed may be empty if its publisher has no cached releases. Missing articles older than the configurable seven-day backfill window aren't recovered automatically.
 
